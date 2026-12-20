@@ -12,7 +12,7 @@ The game is plain JavaScript and Canvas 2D. It has no dependencies and no build 
 
 ## Play
 
-**Online:** open the GitHub Pages link for this repository (enable Pages on the `main` branch if it is not on yet).
+**Online:** play in your browser at https://monstroussh4rj.github.io/ASHWOOD/
 
 **Offline:** download or clone the repository, then open `index.html` in a modern browser. It works from `file://`.
 
