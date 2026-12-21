@@ -162,12 +162,15 @@
     return p;
   };
 
+  /* taller ceilings for the 3D version (2D keeps maps.js values) */
+  var CEIL_H = { lobby: 3.6, eastwing: 3.2, greenhouse: 5.0, hydro: 3.4, chapel: 5.6, sublevel: 2.6 };
+
   /* ---------------- zone ---------------- */
   W3.buildZone = function (zoneId, opts) {
     opts = opts || {};
     var z = A.ZONES[zoneId], W = A.MAP_W, H = A.MAP_H;
     var grid = opts.grid || z.map.map(function (r) { return r.split(''); });
-    var taken = opts.taken || {}, flags = opts.flags || {}, ceilH = z.ceilH;
+    var taken = opts.taken || {}, flags = opts.flags || {}, ceilH = CEIL_H[zoneId] || z.ceilH;
     var group = new T.Group();
     var handle = { id: zoneId, group: group, grid: grid, ceilH: ceilH, W: W, H: H, doors: {}, items: [], notes: [], props: [], exits: [], lamps: [], fires: [] };
     var x, y, i;
@@ -208,6 +211,7 @@
       var fm = W3.mat('#2f2822', { roughness: 0.8 });
       bx(dg, 0.1, 2.28, 0.26, fm, -0.5, 1.14, 0); bx(dg, 0.1, 2.28, 0.26, fm, 0.5, 1.14, 0);
       bx(dg, 1.12, 0.14, 0.28, fm, 0, 2.3, 0);
+      if (ceilH > 2.4) bx(dg, 1.12, ceilH - 2.3, 0.18, wMat, 0, 2.3 + (ceilH - 2.3) / 2, 0);
       var rec = null, key = tx + ',' + ty;
       if (!alreadyOpen) {
         var dm = ch === 'D' ? W3.mat('#4a3122', { roughness: 0.7 }) : ch === 'K' ? W3.mat('#3e4a52', { roughness: 0.45, metalness: 0.55 }) : W3.mat('#353c40', { roughness: 0.5, metalness: 0.6 });
@@ -251,8 +255,8 @@
       cl(fxt, 0.34, 0.14, 0.2, W3.mat('#2a2c2b', { roughness: 0.6, metalness: 0.4, side: T.DoubleSide }), 0, -0.36, 0, 14);
       sp(fxt, 0.09, M.bulb, 0, -0.42, 0, 1, 0.6, 1);
       group.add(fxt);
-      var pl = new T.PointLight(lcol, 1.7, 13, 2);
-      pl.position.set(L.x, ly - 0.1, L.y); pl.userData.base = 1.7; pl.userData.ph = idx * 1.7;
+      var pl = new T.PointLight(lcol, 2.1, 16, 2);
+      pl.position.set(L.x, ly - 0.1, L.y); pl.userData.base = 2.1; pl.userData.ph = idx * 1.7;
       group.add(pl); handle.lamps.push(pl);
     });
 
