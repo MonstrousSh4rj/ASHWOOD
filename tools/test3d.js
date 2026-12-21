@@ -74,6 +74,13 @@ async function main() {
   check('note open', await evalx('A3.state().mode'), 'note');
   await evalx("A3.test.key({code:'Escape', repeat:false}, true); 0"); await sleep(150);
   check('note close', await evalx('A3.state().mode'), 'play');
+  /* physics: walking into a crate pushes it */
+  var c0 = await evalx('A3.pz.cratePos(0)');
+  await evalx("A3.test.tp(" + (c0[0] - 0.95) + ", " + c0[2] + ", 0); A3.test.key({code:'KeyW', repeat:false}, true); 0");
+  await tick(14);
+  await evalx("A3.test.key({code:'KeyW', repeat:false}, false); 0");
+  var c1 = await evalx('A3.pz.cratePos(0)');
+  check('crate pushed by walking', c1[0] > c0[0] + 0.08, true);
   await tpWait(15.5, 3.5, -Math.PI / 2);
   check('lobby -> eastwing', await evalx('A3.state().zoneId'), 'eastwing');
 
@@ -109,6 +116,21 @@ async function main() {
   check('tape2 prompt', await prompt(), '[E] Take Tape 2: The Choir');
   await pressE();
   check('tapes after 2', await evalx('A3.state().tapes'), 2);
+
+  /* greenhouse: crate on the iron plate opens the grower's cache */
+  check('greenhouse physics bodies', await evalx('A3.pz.bodyCount() >= 5'), true);
+  var pl = await evalx('A3.pz.plate()');
+  check('plate exists', !!pl, true);
+  await lookAt(pl[0], pl[1] + 1.4, pl[0], pl[1]);
+  await evalx("A3.pz.crateTo(0, " + pl[0] + ", " + pl[1] + "); 0");
+  await tick(4);
+  check('plate not yet solved', await evalx('A3.pz.solved("plate")'), false);
+  await tick(26);
+  check('plate solved', await evalx('A3.pz.solved("plate")'), true);
+  check('plate opens story note', await evalx('A3.state().mode'), 'note');
+  await evalx("A3.test.key({code:'Escape', repeat:false}, true); 0"); await sleep(100);
+  check('plate note closed', await evalx('A3.state().mode'), 'play');
+  check('plate reward rounds', await evalx('A3.state().player.reserve'), 6);
   await tpWait(29.5, 19.5, 0);
   check('greenhouse -> hydro', await evalx('A3.state().zoneId'), 'hydro');
 
@@ -124,6 +146,28 @@ async function main() {
   check('breaker prompt', await prompt(), '[E] Breaker (3/3 fuses)');
   await pressE();
   check('power on', await evalx('A3.state().flags.power'), true);
+
+  /* hydro: valves in order yellow, red, blue */
+  await lookAt(12.5, 19.0, 12.5, 18.5);
+  await pressE(); /* take the rounds on the floor so they do not hide the red valve */
+  var vs = await evalx('A3.pz.valves()');
+  function vAt(name) { return vs.filter(function (v) { return v[2] === name; })[0]; }
+  async function useObj(x, y, label, want) {
+    await lookAt(x, y + 1.25, x, y);
+    check(label + ' prompt', await prompt(), want);
+    await pressE();
+  }
+  var calm0 = await evalx('A3.state().calm');
+  await useObj(vAt('red')[0], vAt('red')[1], 'red valve', '[E] Turn the red valve');
+  check('wrong valve resets', await evalx('A3.state().pz.valveTry.length'), 0);
+  await useObj(vAt('yellow')[0], vAt('yellow')[1], 'yellow valve', '[E] Turn the yellow valve');
+  await useObj(vAt('red')[0], vAt('red')[1], 'red valve 2nd', '[E] Turn the red valve');
+  await useObj(vAt('blue')[0], vAt('blue')[1], 'blue valve', '[E] Turn the blue valve');
+  check('valve solved', await evalx('A3.pz.solved("valve")'), true);
+  check('valve opens story note', await evalx('A3.state().mode'), 'note');
+  await evalx("A3.test.key({code:'Escape', repeat:false}, true); 0"); await sleep(100);
+  check('valve note closed', await evalx('A3.state().mode'), 'play');
+  check('valve reward calm', await evalx('A3.state().calm'), calm0 + 1);
   await tpWait(16.5, 23.5, Math.PI / 2);
   check('hydro -> chapel', await evalx('A3.state().zoneId'), 'chapel');
 
@@ -139,8 +183,30 @@ async function main() {
   check('tape3 prompt', await prompt(), '[E] Take Tape 3: Nora');
   await pressE();
   check('tapes after 3', await evalx('A3.state().tapes'), 3);
+
+  /* chapel: bells in order red (Ash), yellow (Sleep), blue (Water) */
+  var bs = await evalx('A3.pz.bells()');
+  function bAt(name) { return bs.filter(function (b) { return b[2] === name; })[0]; }
+  await useObj(bAt('blue')[0], bAt('blue')[1], 'blue bell', '[E] Ring the blue bell');
+  check('wrong bell resets', await evalx('A3.state().pz.bellTry.length'), 0);
+  await useObj(bAt('red')[0], bAt('red')[1], 'red bell', '[E] Ring the red bell');
+  await useObj(bAt('yellow')[0], bAt('yellow')[1], 'yellow bell', '[E] Ring the yellow bell');
+  await useObj(bAt('blue')[0], bAt('blue')[1], 'blue bell 3rd', '[E] Ring the blue bell');
+  check('bell solved', await evalx('A3.pz.solved("bell")'), true);
+  check('recorder taken', await evalx('A3.state().pz.recorder'), true);
+  check('bell opens story note', await evalx('A3.state().mode'), 'note');
+  await evalx("A3.test.key({code:'Escape', repeat:false}, true); 0"); await sleep(100);
+  check('bell note closed', await evalx('A3.state().mode'), 'play');
   await tpWait(16.5, 2.5, -Math.PI / 2);
   check('chapel -> sublevel', await evalx('A3.state().zoneId'), 'sublevel');
+
+  /* casebook journal */
+  await evalx("A3.test.key({code:'KeyJ', repeat:false}, true); 0"); await tick(1);
+  check('journal opens', await evalx('A3.state().mode'), 'journal');
+  check('journal lists documents', await evalx("document.getElementById('journalText').textContent.indexOf('Recorder') >= 0"), true);
+  check('journal lists story', await evalx('A3.state().pz.story.length >= 5'), true);
+  await evalx("A3.test.key({code:'KeyJ', repeat:false}, true); 0"); await tick(1);
+  check('journal closes', await evalx('A3.state().mode'), 'play');
 
   /* sublevel: final choices + endings */
   await lookAt(21.6, 8.5, 22.5, 8.5);

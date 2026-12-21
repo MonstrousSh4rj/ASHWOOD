@@ -277,6 +277,42 @@
     t.needsUpdate = true;
     return t;
   };
+
+  /* normal maps made from the light and dark parts of each texture */
+  var nrmCanv = {};
+  function makeNormal(name, strength) {
+    var src = canv[name]; if (!src) return null;
+    var S = src.width, sd = src.getContext('2d').getImageData(0, 0, S, S).data;
+    var c = document.createElement('canvas'); c.width = c.height = S;
+    var nx = c.getContext('2d'), img = nx.createImageData(S, S), d = img.data;
+    function L(i, j) {
+      i = (i + S) % S; j = (j + S) % S;
+      var k = (j * S + i) * 4;
+      return (sd[k] * 0.3 + sd[k + 1] * 0.59 + sd[k + 2] * 0.11) / 255;
+    }
+    for (var j = 0; j < S; j++) for (var i = 0; i < S; i++) {
+      var dx = (L(i - 1, j) - L(i + 1, j)) * strength;
+      var dy = (L(i, j + 1) - L(i, j - 1)) * strength;
+      var len = Math.sqrt(dx * dx + dy * dy + 1), k = (j * S + i) * 4;
+      d[k] = (dx / len * 0.5 + 0.5) * 255;
+      d[k + 1] = (dy / len * 0.5 + 0.5) * 255;
+      d[k + 2] = (1 / len * 0.5 + 0.5) * 255;
+      d[k + 3] = 255;
+    }
+    nx.putImageData(img, 0, 0);
+    return c;
+  }
+  W3.nrm = function (name, rx, ry) {
+    if (!nrmCanv[name]) nrmCanv[name] = makeNormal(name, 3.2);
+    if (!nrmCanv[name]) return null;
+    var t = new T.CanvasTexture(nrmCanv[name]);
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    t.repeat.set(rx || 1, ry || 1);
+    t.anisotropy = 4;
+    t.needsUpdate = true;
+    return t;
+  };
+  W3.nsc = function (v) { return new T.Vector2(v === undefined ? 0.9 : v, v === undefined ? 0.9 : v); };
   W3.canv = canv;
 
   /* ---------------- shared materials ---------------- */

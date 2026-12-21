@@ -69,6 +69,20 @@ async function main() {
     }
     await shot('z-' + zn);
   }
+  /* extra views of the new puzzle objects */
+  await evalx("A3.loadZone('greenhouse', null); 0").catch(function (e) { errors.push('PLATE: ' + e.message); });
+  await sleep(800);
+  await evalx("A3.test.look(11.5, 10.7, 11.5, 8.5, -0.28); 0"); await sleep(1000);
+  await shot('z-plate');
+  await evalx("A3.loadZone('hydro', null); 0").catch(function (e) { errors.push('VALVE: ' + e.message); });
+  await sleep(800);
+  await evalx("A3.test.look(14.5, 19.4, 14.5, 17.5, -0.16); 0"); await sleep(1000);
+  await shot('z-valves');
+  await evalx("A3.loadZone('chapel', null); 0").catch(function (e) { errors.push('BELL: ' + e.message); });
+  await sleep(800);
+  await evalx("A3.test.look(15.5, 10.8, 15.5, 7.5, -0.05); 0"); await sleep(1000);
+  await shot('z-bells');
+
   /* torch shot in the lobby, looking across the hall */
   await evalx("A3.loadZone('lobby', null); var G = A3.state(); G.hasTorch = true; G.torch = true; A3.test.look(7.5, 11.5, 20.5, 8.5, -0.05); 0");
   await sleep(1200);

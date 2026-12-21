@@ -84,10 +84,16 @@
   .keys span { color: var(--ink); }
   .volrow { display: flex; align-items: center; gap: 1em; margin-top: 2.4vh; color: var(--dim); font-size: clamp(8px,1.3vh,11px); letter-spacing: 0.22em; }
 
-  #screen-note .paper {
+  #screen-note .paper, #screen-journal .paper {
     background: rgba(214,208,188,0.95); color: #23261f; max-width: 62ch; padding: 5vh 4vw; text-align: left;
     white-space: pre-wrap; line-height: 1.85; font-size: clamp(11px,1.7vh,15px); box-shadow: 0 0 60px #000; border: 1px solid #9c9c8f;
   }
+  #journalText { font-family: "Courier New", monospace; max-height: 62vh; overflow-y: auto; padding-right: 1em; }
+  #journalText .jsec { font-family: Georgia, serif; letter-spacing: 0.18em; color: #3a3d32; margin: 1.1em 0 0.3em; font-size: 1.05em; }
+  #journalText .jsec:first-child { margin-top: 0; }
+  #journalText .jbody { white-space: normal; line-height: 1.7; margin-bottom: 0.4em; }
+  #journalTitle { font-family: Georgia, serif; font-size: 1.4em; letter-spacing: 0.16em; margin-bottom: 1.2em; color: #3a3d32; }
+  #prologue { font-family: Georgia, serif; font-style: italic; color: #93a298; font-size: clamp(10px,1.7vh,14px); max-width: 60ch; line-height: 1.75; margin: 0 0 2.6vh; }
   #noteTitle { font-family: Georgia, serif; font-size: 1.4em; letter-spacing: 0.16em; margin-bottom: 1.4em; color: #3a3d32; }
   #noteText { font-family: "Courier New", monospace; }
   #padDisplay { font-size: 2.2em; letter-spacing: 0.35em; color: var(--amber); margin-bottom: 2vh; min-height: 1.2em; }
@@ -132,6 +138,7 @@
   <h1>ASHWOOD</h1>
   <div class="sub">SANITARIUM &middot; VERMONT &middot; 1994 &middot; 3D</div>
   <div class="tag">&ldquo;My sister signed herself in. She never signed out.&rdquo;</div>
+  <div id="prologue">November 1994. Nora Rowan signed herself into Ashwood Sanitarium six weeks ago. Her last letter said: do not come looking for me. You came anyway.<br><br>The old mill on the hill was turned into a rest home in 1901. Dr. Marsh runs it now. The patients do not leave. Some of them sing.</div>
   <div><button id="btnBegin">Begin</button></div>
   <div id="slots">
     <div class="slot" id="slotA"><b>A</b>QUIET</div>
@@ -141,7 +148,7 @@
   </div>
   <div class="keys">
     <span>WASD</span> move &nbsp; <span>MOUSE</span> look &nbsp; <span>SHIFT</span> run &nbsp; <span>C</span> crouch (quiet)<br>
-    <span>E</span> take / read / use / open &nbsp; <span>LEFT CLICK</span> attack &nbsp; <span>RIGHT CLICK</span> aim (revolver)<br>
+    <span>E</span> take / read / use / open &nbsp; <span>J</span> casebook &nbsp; <span>LEFT CLICK</span> attack &nbsp; <span>RIGHT CLICK</span> aim (revolver)<br>
     <span>F</span> flashlight &nbsp; <span>Q</span> calm injector &nbsp; <span>G</span> reload &nbsp; <span>1 / 2 / 3</span> or <span>WHEEL</span> weapon<br>
     <span>ESC</span> pause &nbsp; <span>CLICK</span> the game to lock the mouse
   </div>
@@ -164,6 +171,15 @@
   <div class="sub" style="margin-top:3vh">ESC to step back</div>
 </div>
 
+<!-- JOURNAL -->
+<div id="screen-journal" class="screen hidden">
+  <div class="paper">
+    <div id="journalTitle">CASEBOOK</div>
+    <div id="journalText"></div>
+  </div>
+  <div class="sub" style="margin-top:3vh">J or ESC to close</div>
+</div>
+
 <!-- PAUSE -->
 <div id="screen-pause" class="screen hidden">
   <h1 style="font-size:clamp(22px,5vh,44px)">PAUSED</h1>
@@ -171,7 +187,7 @@
   <div><button id="btnResume">Resume</button><button id="btnTitle">Title</button></div>
   <div class="keys">
     <span>WASD</span> move &nbsp; <span>MOUSE</span> look &nbsp; <span>SHIFT</span> run &nbsp; <span>C</span> crouch<br>
-    <span>E</span> use &nbsp; <span>LEFT CLICK</span> attack &nbsp; <span>RIGHT CLICK</span> aim &nbsp; <span>F</span> torch &nbsp; <span>Q</span> calm &nbsp; <span>G</span> reload
+    <span>E</span> use &nbsp; <span>J</span> casebook &nbsp; <span>LEFT CLICK</span> attack &nbsp; <span>RIGHT CLICK</span> aim &nbsp; <span>F</span> torch &nbsp; <span>Q</span> calm &nbsp; <span>G</span> reload
   </div>
 </div>
 
@@ -191,11 +207,13 @@
 
 <script src="../js/maps.js"></script>
 <script src="vendor/three.min.js"></script>
+<script src="vendor/cannon.min.js"></script>
 <script src="core3d.js"></script>
 <script src="props3d.js"></script>
 <script src="props3d-b.js"></script>
 <script src="world3d.js"></script>
 <script src="state3d.js"></script>
+<script src="extras3d.js"></script>
 <script src="main3d.js"></script>
 </body>
 </html>

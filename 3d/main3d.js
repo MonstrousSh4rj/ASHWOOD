@@ -113,6 +113,7 @@
       hl.group.add(mesh);
       A3.E.push({ rt: rt, mesh: mesh });
     });
+    if (A3.onZoneBuilt) A3.onZoneBuilt(id);
   }
 
   /* ---------------- ui ---------------- */
@@ -133,7 +134,7 @@
   function toTitle() {
     var G = A3.state();
     G.mode = 'title';
-    ['screen-pause', 'screen-end', 'screen-dead', 'screen-note', 'screen-keypad'].forEach(function (id) { A3.showScreen(id, false); });
+    ['screen-pause', 'screen-end', 'screen-dead', 'screen-note', 'screen-keypad', 'screen-journal'].forEach(function (id) { A3.showScreen(id, false); });
     A3.showScreen('screen-title', true);
     refreshTitle(); unlock();
   }
@@ -175,6 +176,7 @@
     if (!down) return;
     if (e.repeat) return;
     if (c === 'Escape') {
+      if (G.mode === 'journal') { A3.closeJournal(); return; }
       if (G.mode === 'note') { A3.closeNote(); return; }
       if (G.mode === 'keypad') { A3.closeKeypad(); return; }
       if (G.mode === 'play') { pause(true); return; }
@@ -182,6 +184,11 @@
       return;
     }
     if (G.mode === 'note' && (c === 'KeyE' || c === 'Enter')) { A3.closeNote(); return; }
+    if (c === 'KeyJ') {
+      if (G.mode === 'play' && A3.openJournal) A3.openJournal();
+      else if (G.mode === 'journal' && A3.closeJournal) A3.closeJournal();
+      return;
+    }
     if (G.mode !== 'play') return;
     if (c === 'KeyE') { var t = A3.targets(); if (t) t.act(); }
     else if (c === 'KeyQ') A3.useCalm();
@@ -381,6 +388,7 @@
     if (G.hurt > 0) G.hurt -= dt * 1.6;
     if (G.atkT > 0) G.atkT = Math.max(0, G.atkT - dt / Math.max(0.1, G.atkMax));
     animateWorld(time, dt);
+    if (A3.stepExtras) A3.stepExtras(dt);
     if (G.mode === 'dead') {
       G.deadT += dt;
       if (G.deadT > 1.6) A3.respawn();
@@ -405,6 +413,7 @@
         if (G.atkT > 0) G.atkT = Math.max(0, G.atkT - dt / Math.max(0.1, G.atkMax));
         if (G.mode === 'dead') { G.deadT += dt; if (G.deadT > 1.6) A3.respawn(); }
         else if (G.mode === 'play') { updatePlayer(dt); updateEnemies(dt, 0); A3.checkExit(); }
+        if (A3.stepExtras) A3.stepExtras(dt);
         updateCamera(dt); updateHud();
       }
     },

@@ -7,7 +7,8 @@ $dst = Join-Path $root 'docs\shots3d'
 New-Item -ItemType Directory -Force -Path $dst | Out-Null
 $map = @{
   'z-lobby' = 'lobby'; 'z-torch' = 'torch'; 'z-eastwing' = 'eastwing'; 'z-greenhouse' = 'greenhouse';
-  'z-hydro' = 'hydro'; 'z-chapel' = 'chapel'; 'z-sublevel' = 'sublevel'
+  'z-hydro' = 'hydro'; 'z-chapel' = 'chapel'; 'z-sublevel' = 'sublevel';
+  'z-plate' = 'plate'; 'z-valves' = 'valves'; 'z-bells' = 'bells'
 }
 foreach ($k in $map.Keys) {
   $in = Join-Path $src ($k + '.png')

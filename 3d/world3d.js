@@ -177,18 +177,20 @@
 
     /* floor */
     var fTex = W3.tex(FLOOR_TEX[z.floorTex] || 'wood', W, H);
-    var fMat = W3.mat('#ffffff', { map: fTex, bumpMap: W3.tex(FLOOR_TEX[z.floorTex] || 'wood', W, H), bumpScale: 0.035, roughness: 0.86, metalness: 0.04 });
+    var ft = FLOOR_TEX[z.floorTex] || 'wood';
+    var fMat = W3.mat('#ffffff', { map: W3.tex(ft, W, H), normalMap: W3.nrm(ft, W, H), normalScale: W3.nsc(0.75), roughness: 0.84, metalness: 0.05 });
     var floor = new T.Mesh(new T.PlaneGeometry(W, H), fMat);
     floor.rotation.x = -Math.PI / 2; floor.position.set(W / 2, 0, H / 2); floor.receiveShadow = true; group.add(floor);
     /* ceiling */
     var cTex = W3.tex('ceil', W * 0.5, H * 0.5);
-    var cMat = W3.mat('#ffffff', { map: cTex, roughness: 0.95, color: '#c4ccc6' });
+    var cMat = W3.mat('#ffffff', { map: cTex, normalMap: W3.nrm('ceil', W * 0.5, H * 0.5), normalScale: W3.nsc(0.5), roughness: 0.95, color: '#c4ccc6' });
     var ceil = new T.Mesh(new T.PlaneGeometry(W, H), cMat);
     ceil.rotation.x = Math.PI / 2; ceil.position.set(W / 2, ceilH, H / 2); group.add(ceil);
 
     /* walls as one instanced mesh */
-    var wTex = W3.tex(WALL_TEX[z.wall] || 'plaster', 1, ceilH);
-    var wMat = W3.mat('#ffffff', { map: wTex, bumpMap: W3.tex(WALL_TEX[z.wall] || 'plaster', 1, ceilH), bumpScale: 0.03, roughness: 0.9, metalness: 0.03 });
+    var wt = WALL_TEX[z.wall] || 'plaster';
+    var wTex = W3.tex(wt, 1, ceilH);
+    var wMat = W3.mat('#ffffff', { map: wTex, normalMap: W3.nrm(wt, 1, ceilH), normalScale: W3.nsc(1.0), roughness: 0.88, metalness: 0.04 });
     var cells = [];
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (grid[y][x] === '#') cells.push([x, y]);
     var walls = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), wMat, cells.length);
