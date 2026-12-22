@@ -1,7 +1,7 @@
 /* ASHWOOD 3D - screenshot helper. node tools/shot3d.js [zone ...] */
 var fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process');
 var CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-var PORT = 9335, URL = 'http://127.0.0.1:8123/3d/index.html';
+var PORT = 9335, URL = 'http://127.0.0.1:8123/index.html';
 var SHOT_DIR = path.join(os.tmpdir(), 'ashwood3d-shots');
 var PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), 'ashwood3d-shot-'));
 fs.mkdirSync(SHOT_DIR, { recursive: true });
