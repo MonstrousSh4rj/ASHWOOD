@@ -335,6 +335,7 @@
   }
   function showEnding(key) {
     G.mode = 'end'; G.ending = key;
+    if (window.S3) S3.setMode('end');
     unlockEnding(key);
     $('endName').textContent = A3.ENDINGS[key].name;
     $('endText').textContent = A3.ENDINGS[key].text;
@@ -402,7 +403,8 @@
     p.health -= d;
     p.numbness = clamp(p.numbness + 1.5, 0, 100);
     G.hurt = 0.8;
-    if (p.health <= 0) { G.mode = 'dead'; G.deadT = 0; showScreen('screen-dead', true); if (A3.unlock) A3.unlock(); }
+    if (window.S3) S3.hurt();
+    if (p.health <= 0) { G.mode = 'dead'; G.deadT = 0; if (window.S3) S3.dead(); showScreen('screen-dead', true); if (A3.unlock) A3.unlock(); }
   };
   A3.respawn = function () {
     var p = G.player;

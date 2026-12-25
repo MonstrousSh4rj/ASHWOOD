@@ -49,6 +49,7 @@
       var m = W3.makeWeapon(id); m.visible = id === 1; wpn[id] = m; wHolder.add(m);
     });
 
+    A3.scene = scene;
     A3.setZone = setZone;
     A3.weaponChanged = function () {
       var w = A3.state().player.weapon;
@@ -56,7 +57,7 @@
     };
     A3.lock = lock;
     A3.unlock = unlock;
-    A3.onBegin = function () { A3.weaponChanged(); lock(); };
+    A3.onBegin = function () { if (window.S3) { S3.ensure(); S3.zone(A3.state().zoneId); } A3.weaponChanged(); lock(); };
 
     /* keypad buttons */
     var pad = $('padKeys');
@@ -114,6 +115,7 @@
       A3.E.push({ rt: rt, mesh: mesh });
     });
     if (A3.onZoneBuilt) A3.onZoneBuilt(id);
+    if (window.S3) S3.zone(id);
   }
 
   /* ---------------- ui ---------------- */
@@ -196,6 +198,7 @@
       if (!G.hasTorch) A3.msg('You need a flashlight.');
       else { G.torch = !G.torch; A3.msg(G.torch ? 'Flashlight on.' : 'Flashlight off.'); }
     } else if (c === 'KeyG') reload();
+    else if (c === 'KeyM') { if (window.S3) A3.msg(S3.toggle() ? 'Sound off.' : 'Sound on.'); }
     else if (c === 'Digit1' || c === 'Digit2' || c === 'Digit3') {
       var wid = +c.slice(5);
       if (owned().indexOf(wid) >= 0) { G.player.weapon = wid; G.atkT = 0; A3.msg(WDEF[wid].name); A3.weaponChanged(); }
@@ -219,40 +222,50 @@
     }
     return t;
   }
-  function damageEnemy(b, dmg) {
-    var e = b.rt;
-    if (e.type === 'warden') { e.stun = 2.4; A3.msg('The Warden staggers. It cannot die.'); return; }
+  function enemyDist(e) { var p = A3.state().player, dx = e.x - p.x, dz = e.y - p.y; return Math.sqrt(dx * dx + dz * dz); }
+  function damageEnemy(b, dmg, wid) {
+    var e = b.rt, d = enemyDist(e);
+    if (e.type === 'warden') {
+      e.stun = 2.4; A3.msg('The Warden staggers. It cannot die.');
+      if (window.S3) { S3.hit(wid || 1, false, d); S3.enemy('warden', 'hit', d); }
+      return;
+    }
     e.hp -= dmg; e.alert = true;
-    if (e.hp <= 0) { e.dead = true; e.alert = false; b.mesh.visible = false; A3.msg('It stops moving.'); }
+    var killed = e.hp <= 0;
+    if (window.S3) { S3.hit(wid || 1, killed, d); S3.enemy(e.type, killed ? 'death' : 'hit', d); }
+    if (killed) { e.dead = true; e.alert = false; b.mesh.visible = false; A3.msg('It stops moving.'); }
   }
   function fire() {
     var G = A3.state(), p = G.player, w = WDEF[p.weapon] || WDEF[1];
     if (G.atkT > 0.35) return;
     if (w.kind === 'gun') {
-      if (p.ammo <= 0) { A3.msg('Empty. Press G to reload if you have spare rounds.'); return; }
+      if (p.ammo <= 0) { if (window.S3) S3.click(); A3.msg('Empty. Press G to reload if you have spare rounds.'); return; }
       p.ammo--; G.atkT = 1; G.atkMax = 0.3; G.noiseT = 1;
+      if (window.S3) S3.shoot();
       var best = null, bt = 99;
       living().forEach(function (b) {
         var t = rayHit(b, w.range, b.rt.type === 'warden' ? 0.6 : 0.45);
         if (t && t < bt) { bt = t; best = b; }
       });
-      if (best) damageEnemy(best, w.dmg);
+      if (best) damageEnemy(best, w.dmg, 3);
     } else {
       G.atkT = 1; G.atkMax = p.weapon === 2 ? 0.55 : 0.38; G.noiseT = 0.6;
+      if (window.S3) S3.swing(p.weapon);
       var fx = Math.cos(p.ang), fz = Math.sin(p.ang);
       living().forEach(function (b) {
         var dx = b.rt.x - p.x, dz = b.rt.y - p.y, d = Math.sqrt(dx * dx + dz * dz);
-        if (d < w.range + 0.3 && (dx * fx + dz * fz) / (d || 1) > 0.4) damageEnemy(b, w.dmg);
+        if (d < w.range + 0.3 && (dx * fx + dz * fz) / (d || 1) > 0.4) damageEnemy(b, w.dmg, p.weapon);
       });
     }
   }
   function reload() {
     var G = A3.state(), p = G.player;
     if (!p.hasRevolver) { A3.msg('No sidearm to reload.'); return; }
-    if (p.ammo >= 6) { A3.msg('Cylinder is full.'); return; }
-    if (p.reserve <= 0) { A3.msg('No spare rounds.'); return; }
+    if (p.ammo >= 6) { if (window.S3) S3.click(); A3.msg('Cylinder is full.'); return; }
+    if (p.reserve <= 0) { if (window.S3) S3.click(); A3.msg('No spare rounds.'); return; }
     var take = Math.min(6 - p.ammo, p.reserve);
     p.ammo += take; p.reserve -= take;
+    if (window.S3) S3.reload();
     A3.msg('Reloaded. ' + p.reserve + ' spare.');
   }
 
@@ -275,7 +288,11 @@
       else if (dx) A3.openAhead(Math.floor(p.x + (dx > 0 ? 0.62 : -0.62)), Math.floor(p.y));
       if (!A3.blocked(p.x, p.y + dz, 0.22)) p.y += dz;
       else if (dz) A3.openAhead(Math.floor(p.x), Math.floor(p.y + (dz > 0 ? 0.62 : -0.62)));
-      G.stepT += speed * dt; if (G.stepT > 1.2) G.stepT = 0;
+      G.stepT += speed * dt;
+      if (G.stepT > 1.2) {
+        G.stepT -= 1.2;
+        if (window.S3) S3.step(G.zoneId, !!(keys['ShiftLeft'] || keys['ShiftRight']), G.crouch);
+      }
       G.bob += speed * dt * 4.2;
     } else G.bob += dt * 0.7;
     if (G.noiseT > 0) G.noiseT -= dt;
@@ -292,7 +309,7 @@
       if (e.stun > 0) { e.stun -= dt; return; }
       var hear = 1.8 + noise * 4.5, warden = e.type === 'warden';
       if (warden) hear = 7;
-      if (!e.alert && d < hear) e.alert = true;
+      if (!e.alert && d < hear) { e.alert = true; if (window.S3) S3.enemy(e.type, 'alert', d); }
       if (e.type === 'choir' && G.flags.silence) e.alert = false;
       if (e.alert) {
         e.ang = Math.atan2(p.y - e.y, p.x - e.x);
@@ -305,6 +322,7 @@
           else if (!A3.blocked(e.x, ny, 0.28)) e.y = ny;
           else { e.x += Math.cos(a + 1.2) * sp * dt * 0.6; e.y += Math.sin(a + 1.2) * sp * dt * 0.6; }
         } else if (e.cd <= 0) {
+          if (window.S3) S3.enemy(e.type, 'attack', d);
           A3.hurtPlayer(warden ? 12 : (e.type === 'choir' ? 5 : 8));
           e.cd = 2.0;
           var push = Math.atan2(p.y - e.y, p.x - e.x);
@@ -318,6 +336,7 @@
       ud.legL.rotation.x = sw; ud.legR.rotation.x = -sw;
       ud.armL.rotation.x = ud.armBase + (warden ? -sw * 0.25 : (e.type === 'choir' ? sw * 0.15 : -sw * 0.7));
       ud.armR.rotation.x = ud.armBase + (warden ? sw * 0.1 : (e.type === 'choir' ? sw * 0.15 : sw * 0.7));
+      if (window.S3) S3.enemyTick(idx, e.type, d, e.alert, dt);
     });
   }
 
@@ -375,6 +394,7 @@
     $('subtitle').textContent = sub; $('subtitle').style.opacity = sub ? 1 : 0;
     $('hurtVig').style.opacity = Math.max(0, G.hurt) * 0.85;
     document.body.classList.toggle('aiming', !!G.aiming);
+    if (window.S3) S3.setMode(G.mode);
   }
 
   /* ---------------- loop ---------------- */
@@ -388,6 +408,7 @@
     if (G.hurt > 0) G.hurt -= dt * 1.6;
     if (G.atkT > 0) G.atkT = Math.max(0, G.atkT - dt / Math.max(0.1, G.atkMax));
     animateWorld(time, dt);
+    if (W3.updateModels) W3.updateModels(dt);
     if (A3.stepExtras) A3.stepExtras(dt);
     if (G.mode === 'dead') {
       G.deadT += dt;
