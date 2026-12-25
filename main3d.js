@@ -51,12 +51,81 @@
     });
     return map.get(src);
   }
-  var TINT = { husk: '#93a08a', choir: '#d6d6cc', warden: '#555b66' }, tintCache = {};
-  function tinted(m, col) {
-    if (Array.isArray(m)) return m.map(function (x) { return tinted(x, col); });
-    var k = col + '|' + m.uuid;
-    if (!tintCache[k]) { var c = m.clone(); c.color = new T.Color(col); tintCache[k] = c; }
-    return tintCache[k];
+  /* ---------------- patient looks: tinted, dirtied textures per enemy type ---------------- */
+  var LOOK = {
+    husk:   { skin: '#8c9a84', cloth: '#8a8468', shoe: '#3a3328', hair: '#463624', eye: '#0c100a', eyeGlow: 0, desat: 0.92, dirt: 0.62, blood: 0, stain: 'rot', liftC: 0, liftS: 0, liftH: 0, seed: 11 },
+    choir:  { skin: '#deded4', cloth: '#e8e6d6', shoe: '#c4c0b2', hair: '#d6d4c8', eye: '#eef2e0', eyeGlow: 0.6, desat: 0.95, dirt: 0.42, blood: 0.42, stain: 'wet', liftC: 0.44, liftS: 0.28, liftH: 0.3, seed: 23 },
+    warden: { skin: '#8e9194', cloth: '#33373f', shoe: '#1c1c20', hair: '#2a2c30', eye: '#221818', eyeGlow: 0, desat: 0.92, dirt: 0.46, blood: 0.95, stain: 'blood', liftC: 0, liftS: 0, liftH: 0, seed: 37 }
+  };
+  var matCache = {}, texCache = {};
+  function patientTex(orig, col, o) {
+    var key = orig.uuid + '|' + col + '|' + o.seed + '|' + o.dirt + '|' + o.blood + '|' + (o.lift || 0);
+    if (texCache[key]) return texCache[key];
+    var w = 512, h = 512, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var x = cv.getContext('2d'); x.drawImage(orig.image, 0, 0, w, h);
+    var id = x.getImageData(0, 0, w, h), d = id.data;
+    var cr = parseInt(col.slice(1, 3), 16) / 255, cg = parseInt(col.slice(3, 5), 16) / 255, cb = parseInt(col.slice(5, 7), 16) / 255;
+    var r = W3.rnd(o.seed), G1 = 14, G2 = 56, i, k;
+    var b1 = new Float32Array(G1 * G1), b2 = new Float32Array(G2 * G2);
+    for (i = 0; i < b1.length; i++) b1[i] = r();
+    for (i = 0; i < b2.length; i++) b2[i] = r();
+    function smp(b, g, u, v) {
+      var fx = u * g, fy = v * g, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+      var x0 = ((ix % g) + g) % g, x1 = (x0 + 1) % g, y0 = ((iy % g) + g) % g, y1 = (y0 + 1) % g;
+      var a = b[y0 * g + x0], bb = b[y0 * g + x1], c2 = b[y1 * g + x0], dd = b[y1 * g + x1];
+      return (a * (1 - tx) + bb * tx) * (1 - ty) + (c2 * (1 - tx) + dd * tx) * ty;
+    }
+    var blobs = [], nb = Math.round(o.blood * 5);
+    for (i = 0; i < nb; i++) blobs.push([r(), r(), 0.05 + r() * 0.11, 0.5 + r() * 0.5]);
+    var stainCol = o.stain === 'rot' ? [34, 30, 14] : (o.stain === 'blood' ? [78, 12, 10] : [96, 100, 96]);
+    for (var p = 0; p < d.length; p += 4) {
+      k = p >> 2;
+      var u = (k % w) / w, v = ((k / w) | 0) / h;
+      var R = d[p], Gc = d[p + 1], B = d[p + 2], lum = 0.3 * R + 0.59 * Gc + 0.11 * B;
+      R = R * (1 - o.desat) + lum * o.desat;
+      Gc = Gc * (1 - o.desat) + lum * o.desat;
+      B = B * (1 - o.desat) + lum * o.desat;
+      if (o.lift) { R += (255 - R) * o.lift; Gc += (255 - Gc) * o.lift; B += (255 - B) * o.lift; }
+      R *= cr; Gc *= cg; B *= cb;
+      /* blotchy grime, darker toward the stain colour */
+      var n = smp(b1, G1, u, v) * 0.6 + smp(b2, G2, u, v) * 0.4;
+      var dirt = Math.max(0, n - 0.42) * 2.4; if (dirt > 1) dirt = 1;
+      dirt *= o.dirt;
+      R += (stainCol[0] * 0.55 - R) * dirt; Gc += (stainCol[1] * 0.55 - Gc) * dirt; B += (stainCol[2] * 0.55 - B) * dirt;
+      /* fine speckles and dark dirt in the folds */
+      var hs = Math.sin(k * 12.9898 + o.seed * 78.233) * 43758.5453; hs -= Math.floor(hs);
+      if (hs > 0.86) { var sp = (hs - 0.86) * 5 * o.dirt; R *= 1 - sp * 0.55; Gc *= 1 - sp * 0.55; B *= 1 - sp * 0.55; }
+      /* wet blood */
+      for (i = 0; i < blobs.length; i++) {
+        var dx = u - blobs[i][0], dy = v - blobs[i][1], dd = Math.sqrt(dx * dx + dy * dy) / blobs[i][2];
+        if (dd < 1) { var ba = (1 - dd) * blobs[i][3] * o.blood; R += (86 - R) * ba; Gc += (10 - Gc) * ba; B += (10 - B) * ba; }
+      }
+      d[p] = R < 0 ? 0 : R > 255 ? 255 : R; d[p + 1] = Gc < 0 ? 0 : Gc > 255 ? 255 : Gc; d[p + 2] = B < 0 ? 0 : B > 255 ? 255 : B;
+    }
+    x.putImageData(id, 0, 0);
+    var t = new T.CanvasTexture(cv);
+    t.encoding = T.sRGBEncoding; t.flipY = orig.flipY; t.wrapS = orig.wrapS; t.wrapT = orig.wrapT; t.needsUpdate = true;
+    texCache[key] = t;
+    return t;
+  }
+  function patientMat(orig, type, part) {
+    var o = LOOK[type] || LOOK.husk, key = type + '|' + part;
+    if (matCache[key]) return matCache[key];
+    if (part === 'Eyelashes') { var e = orig.clone(); e.color = new T.Color(o.hair); matCache[key] = e; return e; }
+    var m = orig.clone();
+    var col = part === 'Body' ? o.skin : (part === 'Tops' || part === 'Bottoms') ? o.cloth : part === 'Shoes' ? o.shoe : o.hair;
+    var blood = (part === 'Tops' || part === 'Bottoms') ? o.blood : o.blood * 0.3;
+    if (part === 'Eyes') {
+      m.map = patientTex(orig.map, o.eye, { desat: 0.7, dirt: 0.2, blood: 0, stain: 'wet', seed: o.seed + 5 });
+      m.emissive = new T.Color(o.eyeGlow ? '#c8d8c0' : '#000000'); m.emissiveIntensity = o.eyeGlow || 0;
+    } else {
+      var lift = (part === 'Tops' || part === 'Bottoms') ? o.liftC : (part === 'Body' || part === 'Shoes') ? o.liftS : o.liftH;
+      m.map = patientTex(orig.map, col, { desat: o.desat, dirt: o.dirt, blood: blood, stain: o.stain, lift: lift, seed: o.seed + part.length * 7 });
+    }
+    m.color = new T.Color('#ffffff');
+    m.roughnessMap = null; m.roughness = 0.94; m.metalness = 0;
+    matCache[key] = m;
+    return m;
   }
   /* put the glTF models on the enemies and props of the current zone */
   function dress() {
@@ -65,8 +134,10 @@
         if (b.model || b.rt.dead || !b.mesh.parent) return;
         var root = cloneSkinned(MODELS.remy.root);
         root.scale.setScalar(REMY_SCALE); root.position.y = REMY_Y;
-        var tint = TINT[b.rt.type] || TINT.husk;
-        root.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.material = tinted(o.material, tint); } });
+        var type = b.rt.type;
+        if (type === 'husk') root.rotation.x = 0.13; /* hunched back */
+        if (type === 'warden') { root.scale.setScalar(REMY_SCALE * 1.06); root.position.y = REMY_Y * 1.06; }
+        root.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.material = patientMat(o.material, type, o.name); } });
         b.mesh.children.forEach(function (c) { if (!c.isLight) c.visible = false; });
         b.mesh.add(root);
         b.model = root;
@@ -91,12 +162,19 @@
       MODELS.props++;
     });
   }
+  /* each type moves at its own pace: the Choir is slow and stiff, the Warden is heavy */
+  var PACE = {
+    husk: { idle: 1, walk: 1, punch: 1 },
+    choir: { idle: 0.55, walk: 0.7, punch: 0.8 },
+    warden: { idle: 0.7, run: 0.85, punch: 1.1 }
+  };
   function playAct(b, name) {
     var clip = MODELS.remy && MODELS.remy.clips[name];
     if (!clip) return;
     var a = b.acts[name] || (b.acts[name] = b.mixer.clipAction(clip));
     for (var k in b.acts) if (b.acts[k] !== a) b.acts[k].fadeOut(0.18);
-    a.reset();
+    var pace = (PACE[b.rt.type] || PACE.husk)[name] || 1;
+    a.reset(); a.setEffectiveTimeScale(pace);
     if (name === 'punch') { a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; }
     a.fadeIn(0.18).play();
   }
