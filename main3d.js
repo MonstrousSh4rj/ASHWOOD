@@ -22,8 +22,10 @@
     function fail(e) { MODELS.error = String(e && e.message || e); }
     L(MB + 'hospital-bed.glb').then(function (r) { MODELS.bed = r; dress(); }, fail);
     L(MB + 'old-rusty-wheelchair.glb').then(function (r) { MODELS.chair = r; dress(); }, fail);
-    Promise.all([L(MB + 'remy-idle.glb'), L(MB + 'remy-walk.glb'), L(MB + 'remy-run.glb'), L(MB + 'remy-punch.glb')]).then(function (rs) {
-      MODELS.remy = { root: rs[0].root, clips: { idle: rs[0].clips[0], walk: rs[1].clips[0], run: rs[2].clips[0], punch: rs[3].clips[0] } };
+    L(MB + 'remy.glb').then(function (r) {
+      var clips = {};
+      r.clips.forEach(function (c) { clips[c.name] = c; });
+      MODELS.remy = { root: r.root, clips: clips };
       MODELS.ready = true;
       dress();
     }, fail);

@@ -40,7 +40,7 @@ node tools/serve.js
 - Health and numbness, calm injectors, the same four endings: **A QUIET**, **B ASH**, **C WITNESS**, **D LULLABY**.
 - Vendored Three.js r149, its GLTFLoader and cannon.js 0.6.2 (`vendor/`, MIT licence). No network calls.
 - Enemies use a real animated character model (Mixamo "Remy"): idle, walk, run (Warden) and punch clips. Each type gets its own patient look made in code on canvas (tint, grime, stains, blood, matte cloth): the husk is green and hunched, the Choir is chalk-white and slow, the Warden is tall, dark and bloody. `W3.loadModel(url)` in `core3d.js` loads `.glb` files.
-- Mixamo files in `assets/models/`: `remy-idle/walk/run/punch.glb` (idle 3.3 s, walk 1.0 s, run 0.7 s, punch 1.3 s).
+- Mixamo file in `assets/models/`: `remy.glb`, the character "Remy" with four clips in one file: `idle` (3.3 s), `walk` (1.0 s), `run` (0.7 s), `punch` (1.3 s).
 - Sketchfab props in `assets/models/`: `hospital-bed.glb` replaces the box bed in the East Wing, `old-rusty-wheelchair.glb` replaces the box wheelchair in all zones. Both are CC Attribution.
 - A `.glb` file needs the local server. Browsers block file reads from `file://`, so start `node tools/serve.js` for the 3D build with models. On the online site the models load from `assets/models/`.
 

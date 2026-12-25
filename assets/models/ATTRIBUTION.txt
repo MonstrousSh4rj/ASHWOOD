@@ -2,10 +2,11 @@
 
 ## Mixamo (Adobe)
 
-- `remy-idle.glb`, `remy-walk.glb`, `remy-run.glb`, `remy-punch.glb` - the
-  character "Remy" with the Mixamo animations "Idle", "Walking", "Running"
-  and "Punching". Used for the enemies in the game. Walking and Running were
-  downloaded "In Place".
+- `remy.glb` - the character "Remy" with four clips: `idle`, `walk`, `run`
+  and `punch` (the Mixamo animations "Idle", "Walking", "Running" and
+  "Punching"). Used for the enemies in the game. Walking and Running were
+  downloaded "In Place". The four clips were merged into one file so the
+  character mesh and its textures are stored only once.
 
 Source: https://www.mixamo.com - free to use under the Mixamo terms
 (https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html). The files must
