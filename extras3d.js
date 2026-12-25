@@ -301,6 +301,7 @@
     var cfg = Z.cfg, expect = cfg.order[G.pz.valveTry.length];
     var v = Z.valves[i];
     v.mesh.userData.wheel.rotation.y += 1.4;
+    if (window.S3) S3.valve(v.name, i === expect);
     if (i === expect) {
       G.pz.valveTry.push(i);
       msg('The ' + v.name + ' valve turns. Water moves in the pipe.');
@@ -315,6 +316,7 @@
     var b = Z.bells[i];
     b.mesh.userData.bell.rotation.x = 0.6;
     b.t = 0.6;
+    if (window.S3) S3.bell(b.name, i === expect);
     if (i === expect) {
       G.pz.bellTry.push(i);
       msg('The ' + b.name + ' bell rings out.');
@@ -328,6 +330,7 @@
     if (G.pz.solved[key]) return;
     G.pz.solved[key] = 1;
     beat(G, key);
+    if (window.S3) S3.solved();
     if (key === 'valve') { G.calm++; msg('The baths drain. Something was hidden in the pipe box.'); }
     else if (key === 'plate') { G.player.reserve = Math.min(24, G.player.reserve + 6); msg('The plate sinks. The cache opens.'); }
     else if (key === 'bell') { G.pz.recorder = true; msg('The bells ring clean. The yellow frame is open.'); }
@@ -398,6 +401,7 @@
       if (G.pz.plateT >= 0.5 && G.mode === 'play') {
         Z.plate.mesh.userData.lamp.material.color.set('#3aff8a');
         Z.plate.mesh.userData.lamp.material.emissive.set('#3aff8a');
+        if (window.S3) S3.plate();
         solve('plate', G);
       }
     }

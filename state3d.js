@@ -128,6 +128,7 @@
     else if (it.id === 'revolver') { G.player.hasRevolver = true; G.player.weapon = 3; G.player.ammo = 6; msg('Revolver. Left click to fire, G to reload.'); }
     else if (it.id === 'pipe') { G.player.hasPipe = true; msg('Steel pipe. Press 2 to hold it.'); }
     else if (it.id === 'flashlight') { G.torch = true; G.hasTorch = true; msg('Flashlight on. Press F to switch it.'); }
+    if (window.S3) S3.pickup(it.id);
     if (A3.handle) {
       A3.handle.items.forEach(function (h) {
         if (h.i === i) { h.holder.visible = false; }
@@ -143,6 +144,7 @@
     if (!G.open[G.zoneId]) G.open[G.zoneId] = {};
     G.open[G.zoneId][tx + ',' + ty] = 1;
     if (A3.handle) W3.openDoorVisual(A3.handle, tx, ty);
+    if (window.S3) S3.door('open');
     return true;
   }
   function doorText(tx, ty) {
@@ -151,7 +153,7 @@
   }
   function doorAt(tx, ty, ch) {
     if (ch === 'K') {
-      if (!G.flags.keycard) { msg('Locked. A card reader blinks red.'); return; }
+      if (!G.flags.keycard) { if (window.S3) S3.door('locked'); msg('Locked. A card reader blinks red.'); return; }
       openDoor(tx, ty); msg('The ward door opens.');
     } else if (ch === 'C') {
       A3.openKeypad();
@@ -240,6 +242,7 @@
             if (G.flags.power) { msg('The lights are already on.'); return; }
             if (G.flags.fuses < 3) { msg('Three fuses are needed.'); return; }
             G.flags.power = true; powerVisual();
+            if (window.S3) S3.power();
             msg('Power returns. The stair to the chapel is lit.');
           }
         };
@@ -249,6 +252,7 @@
           label: 'Put out the candle',
           act: function () {
             G.taken[key] = 1; G.flags.candles++; hideFlame(i);
+            if (window.S3) S3.candle();
             if (G.flags.candles >= 3) { G.flags.silence = true; msg('The Choir falls silent. The stair is open.'); }
             else msg('One candle out (' + G.flags.candles + '/3).');
           }
@@ -295,16 +299,19 @@
   function padPress(d) {
     if (padBuf.length >= 3) padBuf = '';
     padBuf += d;
+    if (window.S3) S3.pad('key');
     $('padDisplay').textContent = padBuf.split('').concat(['_', '_', '_']).slice(0, 3).join(' ');
     if (padBuf.length === 3) {
       if (padBuf === '419') {
         G.flags.code = true;
+        if (window.S3) S3.pad('ok');
         zone().map.forEach(function (r, y) {
           for (var x = 0; x < r.length; x++) if (G.grid[y][x] === 'C') openDoor(x, y);
         });
         closeKeypad();
         msg('The tunnel door opens.');
       } else {
+        if (window.S3) S3.pad('deny');
         $('padDisplay').textContent = 'DENIED';
         setTimeout(function () { padBuf = ''; var e = $('padDisplay'); if (e) e.textContent = '_ _ _'; }, 700);
       }

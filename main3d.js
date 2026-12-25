@@ -408,7 +408,6 @@
     if (G.hurt > 0) G.hurt -= dt * 1.6;
     if (G.atkT > 0) G.atkT = Math.max(0, G.atkT - dt / Math.max(0.1, G.atkMax));
     animateWorld(time, dt);
-    if (W3.updateModels) W3.updateModels(dt);
     if (A3.stepExtras) A3.stepExtras(dt);
     if (G.mode === 'dead') {
       G.deadT += dt;

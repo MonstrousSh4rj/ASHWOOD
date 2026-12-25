@@ -1,5 +1,5 @@
 /* ASHWOOD 3D - code-made sound (Web Audio API). No audio files.
-   Footsteps, weapons, enemies and one ambient drone per zone.
+   Footsteps, weapons, enemies, pickups, doors, puzzles and one ambient drone per zone.
    Public: window.S3 (also A3.sound). Every call is safe if audio is not ready. */
 (function () {
   var A3 = window.A3;
@@ -9,7 +9,7 @@
 
   var ctx = null, master = null, noiseBuf = null, comp = null;
   var drone = null, droneZone = null, modeVol = 1, muted = false;
-  var stats = { steps: 0, swings: 0, shots: 0, hits: 0, hurts: 0, enemy: 0, zones: [] };
+  var stats = { steps: 0, swings: 0, shots: 0, hits: 0, hurts: 0, enemy: 0, pickups: 0, doors: 0, puzzles: 0, zones: [] };
   var eTimers = [];
 
   /* ---------------- zone data ---------------- */
@@ -229,6 +229,114 @@
     _enemy(type, kind, d, alert ? 0.55 : 0.35);
   }
 
+  /* ---------------- pickups ---------------- */
+  function _pickup(kind) {
+    stats.pickups++;
+    if (kind === 'ammo' || kind === 'revolver' || kind === 'pipe' || kind === 'flashlight') {
+      /* metal clatter */
+      tone({ type: 'triangle', f: rnd(620, 760), f2: 380, dur: 0.12, g: 0.22, at: 0.02 });
+      burst({ dur: 0.09, f: 3200, f2: 1400, g: 0.3, type: 'bandpass', q: 1.6, at: 0.02 });
+      burst({ dur: 0.07, f: 2600, f2: 1200, g: 0.18, type: 'bandpass', q: 1.8, at: 0.13 });
+    } else if (kind === 'tape' || kind === 'keycard') {
+      /* paper and plastic */
+      burst({ dur: 0.2, f: 2400, f2: 1200, g: 0.28, type: 'bandpass', q: 0.8 });
+      burst({ dur: 0.14, f: 3600, f2: 1800, g: 0.16, type: 'highpass', q: 0.6, at: 0.08 });
+      tone({ type: 'square', f: 1100, f2: 800, dur: 0.03, g: 0.05, at: 0.04 });
+    } else {
+      /* glass or ceramic: calm injector, fuse */
+      tone({ type: 'triangle', f: rnd(860, 960), f2: 1280, dur: 0.14, g: 0.18, att: 0.01 });
+      burst({ dur: 0.08, f: 2800, f2: 1500, g: 0.16, type: 'bandpass', q: 1.4 });
+      tone({ type: 'sine', f: 1320, dur: 0.12, g: 0.08, at: 0.05 });
+    }
+  }
+
+  /* ---------------- doors ---------------- */
+  function _door(kind) {
+    stats.doors++;
+    if (kind === 'locked') {
+      /* locked latch rattle and a low buzz */
+      burst({ dur: 0.07, f: 460, f2: 170, g: 0.5, type: 'bandpass', q: 1.4 });
+      burst({ dur: 0.06, f: 560, f2: 210, g: 0.4, type: 'bandpass', q: 1.4, at: 0.12 });
+      tone({ type: 'square', f: 180, f2: 120, dur: 0.14, g: 0.06, at: 0.02 });
+    } else {
+      /* hinge creak, latch click, then a soft thud */
+      _click();
+      tone({ type: 'sawtooth', f: rnd(150, 180), f2: rnd(230, 270), dur: 0.5, g: 0.07, att: 0.08, at: 0.06 });
+      tone({ type: 'sawtooth', f: 245, f2: 135, dur: 0.45, g: 0.05, att: 0.06, at: 0.42 });
+      burst({ dur: 0.55, f: 950, f2: 520, g: 0.12, type: 'bandpass', q: 3, att: 0.1, at: 0.05 });
+      burst({ dur: 0.22, f: 180, f2: 70, g: 0.5, at: 0.85 });
+      tone({ type: 'sine', f: 78, f2: 42, dur: 0.25, g: 0.22, at: 0.85 });
+    }
+  }
+
+  /* ---------------- puzzles ---------------- */
+  function _valve(name, ok) {
+    stats.puzzles++;
+    if (ok) {
+      /* rusty wheel squeak and water moving in the pipe */
+      tone({ type: 'sawtooth', f: 320, f2: 480, dur: 0.24, g: 0.08, att: 0.05 });
+      tone({ type: 'sawtooth', f: 420, f2: 250, dur: 0.3, g: 0.06, att: 0.04, at: 0.2 });
+      burst({ dur: 0.4, f: 1100, f2: 500, g: 0.2, type: 'bandpass', q: 1, at: 0.25 });
+      burst({ dur: 0.7, f: 600, f2: 300, g: 0.22, type: 'lowpass', att: 0.2, at: 0.5 });
+    } else {
+      /* pipe clunk and lock */
+      burst({ dur: 0.16, f: 320, f2: 90, g: 0.6 });
+      tone({ type: 'square', f: 110, f2: 60, dur: 0.2, g: 0.12 });
+      tone({ type: 'sine', f: 150, f2: 70, dur: 0.28, g: 0.25, at: 0.1 });
+    }
+  }
+  function _bell(col, ok) {
+    stats.puzzles++;
+    /* bell tone: a different base note for each bell, with two bell partials */
+    var f0 = col === 'red' ? 294 : (col === 'yellow' ? 392 : 523);
+    [1, 2.76, 5.4].forEach(function (m, i) {
+      tone({ type: 'sine', f: f0 * m, dur: 1.6 - i * 0.4, g: 0.32 / (1 + i * 1.1), att: 0.004, at: i * 0.01 });
+    });
+    if (!ok) tone({ type: 'sawtooth', f: 70, f2: 45, dur: 0.5, g: 0.16, at: 0.25 });
+  }
+  function _plate() {
+    stats.puzzles++;
+    /* iron plate scrapes down, latch clicks, cache opens */
+    burst({ dur: 0.35, f: 500, f2: 200, g: 0.4, type: 'bandpass', q: 0.9 });
+    tone({ type: 'sine', f: 90, f2: 44, dur: 0.4, g: 0.5 });
+    burst({ dur: 0.06, f: 2400, f2: 1200, g: 0.28, type: 'bandpass', q: 2, at: 0.34 });
+    tone({ type: 'triangle', f: 660, f2: 990, dur: 0.5, g: 0.14, att: 0.01, at: 0.4 });
+  }
+  function _solved() {
+    stats.puzzles++;
+    /* low chord resolves when a puzzle is done */
+    [220, 277.2, 329.6].forEach(function (f, i) {
+      tone({ type: 'sine', f: f, dur: 1.6, g: 0.14, att: 0.15, at: i * 0.08 });
+    });
+    tone({ type: 'triangle', f: 110, dur: 1.8, g: 0.12, att: 0.2 });
+  }
+  function _power() {
+    stats.puzzles++;
+    /* breaker switch clunk, then the hum rises */
+    burst({ dur: 0.25, f: 280, f2: 90, g: 0.6 });
+    tone({ type: 'sine', f: 120, f2: 55, dur: 0.3, g: 0.3 });
+    tone({ type: 'sawtooth', f: 50, f2: 100, dur: 1.4, g: 0.12, att: 0.4, at: 0.15 });
+    burst({ dur: 1.2, f: 2400, f2: 800, g: 0.14, type: 'bandpass', q: 1.2, at: 0.3 });
+  }
+  function _candle() {
+    stats.puzzles++;
+    /* puff of air, flame out */
+    burst({ dur: 0.2, f: 1500, f2: 600, g: 0.2, type: 'bandpass', q: 0.9 });
+    tone({ type: 'sine', f: 660, f2: 440, dur: 0.3, g: 0.08, at: 0.05 });
+  }
+  function _pad(key) {
+    /* keypad: digit beep, accept tone, deny buzz */
+    if (key === 'ok') {
+      tone({ type: 'square', f: 660, dur: 0.08, g: 0.12 });
+      tone({ type: 'square', f: 990, dur: 0.16, g: 0.12, at: 0.1 });
+    } else if (key === 'deny') {
+      tone({ type: 'square', f: 150, f2: 110, dur: 0.35, g: 0.16 });
+      tone({ type: 'sawtooth', f: 110, f2: 90, dur: 0.35, g: 0.08 });
+    } else {
+      tone({ type: 'square', f: 880, dur: 0.05, g: 0.1 });
+    }
+  }
+
   /* ---------------- ambient drone per zone ---------------- */
   function setDroneGain(target, time) {
     if (!drone) return;
@@ -307,12 +415,17 @@
     return {
       ctx: ctx ? ctx.state : 'none', zone: droneZone, drone: !!drone, muted: muted,
       steps: stats.steps, swings: stats.swings, shots: stats.shots, hits: stats.hits,
-      hurts: stats.hurts, enemy: stats.enemy, zones: stats.zones.slice(-12)
+      hurts: stats.hurts, enemy: stats.enemy, pickups: stats.pickups, doors: stats.doors,
+      puzzles: stats.puzzles, zones: stats.zones.slice(-12)
     };
   };
 
   /* ---------------- public emitters (never throw into the game) ---------------- */
-  var emitters = { step: _step, swing: _swing, shoot: _shoot, click: _click, reload: _reload, hit: _hit, hurt: _hurt, dead: _dead, enemy: _enemy, enemyTick: _enemyTick };
+  var emitters = {
+    step: _step, swing: _swing, shoot: _shoot, click: _click, reload: _reload, hit: _hit, hurt: _hurt,
+    dead: _dead, enemy: _enemy, enemyTick: _enemyTick, pickup: _pickup, door: _door, valve: _valve,
+    bell: _bell, plate: _plate, solved: _solved, power: _power, candle: _candle, pad: _pad
+  };
   Object.keys(emitters).forEach(function (k) {
     var fn = emitters[k];
     S3[k] = function () {
