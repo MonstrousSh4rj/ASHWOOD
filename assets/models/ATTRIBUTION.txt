@@ -1,0 +1,27 @@
+# Model credits
+
+## Mixamo (Adobe)
+
+- `remy-idle.glb`, `remy-walk.glb`, `remy-run.glb`, `remy-punch.glb` - the
+  character "Remy" with the Mixamo animations "Idle", "Walking", "Running"
+  and "Punching". Used for the enemies in the game. Walking and Running were
+  downloaded "In Place".
+
+Source: https://www.mixamo.com - free to use under the Mixamo terms
+(https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html). The files must
+stay inside this game; they may not be sold or shared on their own.
+
+Converted from FBX to GLB with `tools/fbx2glb.py` (Blender, headless).
+The FBX sources are not shipped; they are kept outside the project.
+
+## Sketchfab (CC Attribution 4.0)
+
+- `hospital-bed.glb` - "Hospital Bed" by loxfear. Used for the bed props.
+  https://sketchfab.com/3d-models/hospital-bed-f8c13a19e84343e7b644c19f7b9488d3
+- `old-rusty-wheelchair.glb` - "Old Rusty Wheelchair" by crow. Used for the
+  wheelchair props.
+  https://sketchfab.com/3d-models/old-rusty-wheelchair-86e45b2370d547db959b95ed02f9dbf9
+
+Both are licensed under CC Attribution 4.0
+(https://creativecommons.org/licenses/by/4.0/). Commercial use is allowed.
+The author must be credited. Downloaded as GLB, 1k textures, no changes.

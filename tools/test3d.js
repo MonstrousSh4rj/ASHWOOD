@@ -51,6 +51,12 @@ async function main() {
   await sleep(400);
   check('start zone', await evalx('A3.state().zoneId'), 'lobby');
 
+  /* glTF models: enemies and some props use them */
+  for (var mw = 0; mw < 200; mw++) { if (await evalx('!!(A3.models.ready && A3.models.bed && A3.models.chair)')) break; await sleep(200); }
+  check('glTF models load', await evalx('!!(A3.models.ready && !A3.models.error)'), true);
+  check('lobby props use models', await evalx('A3.models.props >= 1'), true);
+  check('enemy uses model', await evalx('!!(A3.E[0].model && A3.E[0].mixer && A3.E[0].cur === "idle")'), true);
+
   async function tick(n) { await evalx("A3.test.tick(0.05, " + (n || 2) + "); 0"); }
   async function lookAt(px, py, tx, ty) {
     await evalx("A3.test.look(" + px + "," + py + "," + tx + "," + ty + "); 0");

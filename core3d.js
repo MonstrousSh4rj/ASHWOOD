@@ -349,4 +349,22 @@
   M.folder = W3.mat('#b8ad8a', { roughness: 0.9 });
   M.folderB = W3.mat('#4a5a72', { roughness: 0.9 });
   M.stained = W3.mat('#ffffff', { map: W3.tex('stained', 1, 1), emissive: '#ffffff', emissiveMap: W3.tex('stained', 1, 1), emissiveIntensity: 0.55, roughness: 0.6 });
+
+  /* ---------------- glTF models (files from Mixamo, Sketchfab or Blender) ---------------- */
+  var models = {}, loader = null;
+  W3.loadModel = function (url) {
+    return new Promise(function (res, rej) {
+      if (models[url]) { res(models[url]); return; }
+      if (!T.GLTFLoader) { rej(new Error('no GLTFLoader: add vendor/GLTFLoader.js to index.html')); return; }
+      if (!loader) loader = new T.GLTFLoader();
+      loader.load(url, function (g) {
+        var root = g.scene;
+        root.traverse(function (n) { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+        var rec = { url: url, root: root, clips: g.animations || [] };
+        models[url] = rec;
+        res(rec);
+      }, undefined, function () { rej(new Error('model load failed: ' + url)); });
+    });
+  };
+  W3.models = models;
 })();

@@ -36,9 +36,13 @@ node tools/serve.js
 - New puzzles: put a crate on the glasshouse scale plate, turn the drain-room valves in the right order, and ring the chapel bells in the right order. Each one hides a story document.
 - Physics (cannon.js): pushable crates, loose cans, bottles and books, a weight plate, and crates that block your path. Walk into a crate to push it. Hit a loose object with a weapon to knock it over.
 - Story: a prologue on the title screen, story beats as you go deeper, and a casebook (`J`) that lists your task, the story so far, the documents you read and the puzzles you solved.
-- Enemies (husk, choir, Warden) with walk and attack animation, and weapons: knife, steel pipe, revolver with aim, ammo and reload.
+- Enemies (husk, choir, Warden) with a real animated character model and weapons: knife, steel pipe, revolver with aim, ammo and reload.
 - Health and numbness, calm injectors, the same four endings: **A QUIET**, **B ASH**, **C WITNESS**, **D LULLABY**.
-- Vendored Three.js r149 and cannon.js 0.6.2 (`vendor/`, MIT licence). No network calls.
+- Vendored Three.js r149, its GLTFLoader and cannon.js 0.6.2 (`vendor/`, MIT licence). No network calls.
+- Enemies use a real animated character model (Mixamo "Remy"): idle, walk, run (Warden) and punch clips, tinted per type (green husk, pale choir, dark Warden). `W3.loadModel(url)` in `core3d.js` loads `.glb` files.
+- Mixamo files in `assets/models/`: `remy-idle/walk/run/punch.glb` (idle 3.3 s, walk 1.0 s, run 0.7 s, punch 1.3 s).
+- Sketchfab props in `assets/models/`: `hospital-bed.glb` replaces the box bed in the East Wing, `old-rusty-wheelchair.glb` replaces the box wheelchair in all zones. Both are CC Attribution.
+- A `.glb` file needs the local server. Browsers block file reads from `file://`, so start `node tools/serve.js` for the 3D build with models. On the online site the models load from `assets/models/`.
 
 ## Controls
 
@@ -86,7 +90,9 @@ Six connected zones, each with its own texture set, lighting, ceiling height and
 ```
 index.html          Page, HUD, screens, styles
 js/maps.js          Zone data: walls, doors, items, notes, props, enemies, exits
-vendor/             Three.js r149 and cannon.js 0.6.2 (local copies)
+vendor/             Three.js r149, GLTFLoader and cannon.js 0.6.2 (local copies)
+assets/models/      .glb models (Mixamo, Sketchfab, Blender) and their licences
+tools/fbx2glb.py    Headless Blender script: Mixamo .fbx to .glb
 core3d.js           Helpers, materials, procedural textures, normal maps
 props3d.js          Prop builders: furniture, garden, hydrotherapy
 props3d-b.js        Prop builders: chapel, wall pieces, people

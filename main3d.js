@@ -12,6 +12,95 @@
   };
   function owned() { var p = A3.state().player, a = [1]; if (p.hasPipe) a.push(2); if (p.hasRevolver) a.push(3); return a; }
 
+  /* ---------------- glTF models ---------------- */
+  var MODELS = A3.models = { ready: false, error: null, bed: null, chair: null, remy: null, enemies: 0, props: 0 };
+  var MB = 'assets/models/';
+  var REMY_SCALE = 0.48, REMY_Y = -0.12; /* remy is about 3.7 units tall and feet sit at 0.25 */
+  function loadModels() {
+    if (MODELS.started) return; MODELS.started = true;
+    var L = W3.loadModel;
+    function fail(e) { MODELS.error = String(e && e.message || e); }
+    L(MB + 'hospital-bed.glb').then(function (r) { MODELS.bed = r; dress(); }, fail);
+    L(MB + 'old-rusty-wheelchair.glb').then(function (r) { MODELS.chair = r; dress(); }, fail);
+    Promise.all([L(MB + 'remy-idle.glb'), L(MB + 'remy-walk.glb'), L(MB + 'remy-run.glb'), L(MB + 'remy-punch.glb')]).then(function (rs) {
+      MODELS.remy = { root: rs[0].root, clips: { idle: rs[0].clips[0], walk: rs[1].clips[0], run: rs[2].clips[0], punch: rs[3].clips[0] } };
+      MODELS.ready = true;
+      dress();
+    }, fail);
+  }
+  /* copy of a skinned model with its own skeleton (three.js SkeletonUtils, small version) */
+  function cloneSkinned(src) {
+    var map = new Map();
+    src.traverse(function (o) {
+      if (o.isSkinnedMesh) {
+        var m = new T.SkinnedMesh(o.geometry, o.material);
+        m.name = o.name; m.bindMode = o.bindMode; m.bindMatrix.copy(o.bindMatrix); m.bindMatrixInverse.copy(o.bindMatrixInverse);
+        m.frustumCulled = false;
+        map.set(o, m);
+      } else map.set(o, o.clone(false));
+    });
+    src.traverse(function (o) {
+      if (o === src) return;
+      var p = map.get(o.parent); if (p) p.add(map.get(o));
+      var n = map.get(o); n.position.copy(o.position); n.quaternion.copy(o.quaternion); n.scale.copy(o.scale);
+    });
+    src.traverse(function (o) {
+      if (!o.isSkinnedMesh) return;
+      var bones = o.skeleton.bones.map(function (b) { return map.get(b) || b; });
+      map.get(o).bind(new T.Skeleton(bones, o.skeleton.boneInverses), o.bindMatrix);
+    });
+    return map.get(src);
+  }
+  var TINT = { husk: '#93a08a', choir: '#d6d6cc', warden: '#555b66' }, tintCache = {};
+  function tinted(m, col) {
+    if (Array.isArray(m)) return m.map(function (x) { return tinted(x, col); });
+    var k = col + '|' + m.uuid;
+    if (!tintCache[k]) { var c = m.clone(); c.color = new T.Color(col); tintCache[k] = c; }
+    return tintCache[k];
+  }
+  /* put the glTF models on the enemies and props of the current zone */
+  function dress() {
+    if (MODELS.remy) {
+      A3.E.forEach(function (b) {
+        if (b.model || b.rt.dead || !b.mesh.parent) return;
+        var root = cloneSkinned(MODELS.remy.root);
+        root.scale.setScalar(REMY_SCALE); root.position.y = REMY_Y;
+        var tint = TINT[b.rt.type] || TINT.husk;
+        root.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.material = tinted(o.material, tint); } });
+        b.mesh.children.forEach(function (c) { if (!c.isLight) c.visible = false; });
+        b.mesh.add(root);
+        b.model = root;
+        b.mixer = new T.AnimationMixer(root);
+        b.acts = {};
+        b.cur = null;
+        MODELS.enemies++;
+      });
+    }
+    if (hl && hl.props) hl.props.forEach(function (hp) {
+      if (!hp || hp.glb) return;
+      var rec = hp.pr.type === 'bed' ? MODELS.bed : hp.pr.type === 'wheelchair' ? MODELS.chair : null;
+      if (!rec) return;
+      hp.glb = 1;
+      var root = rec.root.clone(true);
+      var s = hp.pr.type === 'bed' ? 0.011 : 0.45;
+      root.scale.setScalar(s);
+      if (hp.pr.type === 'bed') root.rotation.y = Math.PI / 2;
+      root.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      hp.mesh.children.forEach(function (c) { c.visible = false; });
+      hp.mesh.add(root);
+      MODELS.props++;
+    });
+  }
+  function playAct(b, name) {
+    var clip = MODELS.remy && MODELS.remy.clips[name];
+    if (!clip) return;
+    var a = b.acts[name] || (b.acts[name] = b.mixer.clipAction(clip));
+    for (var k in b.acts) if (b.acts[k] !== a) b.acts[k].fadeOut(0.18);
+    a.reset();
+    if (name === 'punch') { a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; }
+    a.fadeIn(0.18).play();
+  }
+
   /* ---------------- setup ---------------- */
   function init() {
     cv = $('game');
@@ -75,6 +164,7 @@
 
     A3.reset();
     refreshTitle();
+    loadModels();
     lastT = performance.now();
     requestAnimationFrame(loop);
     if (location.hash === '#play') setTimeout(function () { A3.begin(); }, 80);
@@ -116,6 +206,7 @@
     });
     if (A3.onZoneBuilt) A3.onZoneBuilt(id);
     if (window.S3) S3.zone(id);
+    dress();
   }
 
   /* ---------------- ui ---------------- */
@@ -323,6 +414,7 @@
           else { e.x += Math.cos(a + 1.2) * sp * dt * 0.6; e.y += Math.sin(a + 1.2) * sp * dt * 0.6; }
         } else if (e.cd <= 0) {
           if (window.S3) S3.enemy(e.type, 'attack', d);
+          e.atkAnim = 0.9;
           A3.hurtPlayer(warden ? 12 : (e.type === 'choir' ? 5 : 8));
           e.cd = 2.0;
           var push = Math.atan2(p.y - e.y, p.x - e.x);
@@ -332,10 +424,17 @@
       /* animate model */
       b.mesh.position.set(e.x, e.alert && e.stun <= 0 ? Math.abs(Math.sin(time * 7 + idx)) * 0.03 : 0, e.y);
       b.mesh.rotation.y = Math.PI / 2 - e.ang;
-      var sw = (e.alert && e.stun <= 0) ? Math.sin(time * 7 + idx * 1.7) * 0.55 : Math.sin(time * 1.1 + idx) * 0.06;
-      ud.legL.rotation.x = sw; ud.legR.rotation.x = -sw;
-      ud.armL.rotation.x = ud.armBase + (warden ? -sw * 0.25 : (e.type === 'choir' ? sw * 0.15 : -sw * 0.7));
-      ud.armR.rotation.x = ud.armBase + (warden ? sw * 0.1 : (e.type === 'choir' ? sw * 0.15 : sw * 0.7));
+      if (b.model) {
+        if (e.atkAnim > 0) e.atkAnim -= dt;
+        var want = !(e.alert && e.stun <= 0) ? 'idle' : (e.atkAnim > 0 ? 'punch' : (warden ? 'run' : 'walk'));
+        if (b.cur !== want) { b.cur = want; playAct(b, want); }
+        b.mixer.update(dt);
+      } else {
+        var sw = (e.alert && e.stun <= 0) ? Math.sin(time * 7 + idx * 1.7) * 0.55 : Math.sin(time * 1.1 + idx) * 0.06;
+        ud.legL.rotation.x = sw; ud.legR.rotation.x = -sw;
+        ud.armL.rotation.x = ud.armBase + (warden ? -sw * 0.25 : (e.type === 'choir' ? sw * 0.15 : -sw * 0.7));
+        ud.armR.rotation.x = ud.armBase + (warden ? sw * 0.1 : (e.type === 'choir' ? sw * 0.15 : sw * 0.7));
+      }
       if (window.S3) S3.enemyTick(idx, e.type, d, e.alert, dt);
     });
   }
